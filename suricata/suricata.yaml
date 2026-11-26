@@ -20,6 +20,9 @@ af-packet:
     cluster-id: 99
     cluster-type: cluster_flow
     defrag: yes
+    # a rede virtual do Docker usa offload de checksum; sem isto o Suricata
+    # descartaria os pacotes por "checksum invalido" e nao geraria alertas
+    checksum-checks: no
 
 # Habilita o parser de aplicacao Modbus.
 app-layer:

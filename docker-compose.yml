@@ -58,8 +58,8 @@ services:
       - NET_RAW
       - SYS_NICE
     volumes:
-      - ./suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
-      - ./suricata/modbus.rules:/etc/suricata/rules/modbus.rules:ro
+      - ./suricata/suricata.yaml:/etc/suricata/suricata.yaml
+      - ./suricata/modbus.rules:/etc/suricata/rules/modbus.rules
       - ./logs:/var/log/suricata
     command: ["-c", "/etc/suricata/suricata.yaml", "-i", "eth0"]
     depends_on:
