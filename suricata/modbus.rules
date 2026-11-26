@@ -1,0 +1,38 @@
+# =============================================================================
+# Regras Suricata para deteccao em rede OT (Modbus/TCP)
+# Laboratorio de seguranca industrial - Joao Pedro de Andrade
+#
+# Premissa (defesa em profundidade, IEC 62443):
+#   Na zona de controle, SOMENTE a IHM autorizada (172.28.0.30) deve falar
+#   Modbus com o CLP (172.28.0.20). Qualquer outra origem e' suspeita, e
+#   qualquer ESCRITA de origem nao autorizada e' um incidente.
+#
+# Variaveis (ajuste em suricata.yaml se mudar a topologia):
+#   $PLC    = 172.28.0.20
+#   $HMI    = 172.28.0.30
+# =============================================================================
+
+# --- 1. Reconhecimento ------------------------------------------------------
+# Leitura de identificacao do dispositivo (func 43 / MEI 14): tipico de quem
+# esta mapeando o parque industrial antes de atacar.
+alert modbus any any -> $PLC 502 (msg:"OT MODBUS - Reconhecimento: leitura de identificacao do dispositivo (func 43)"; flow:to_server,established; modbus:function 43; classtype:attempted-recon; sid:1000001; rev:1;)
+
+# --- 2. Acesso de origem nao autorizada -------------------------------------
+# Qualquer Modbus com o CLP que NAO venha da IHM autorizada.
+alert modbus !$HMI any -> $PLC 502 (msg:"OT MODBUS - Acesso de origem NAO autorizada ao CLP"; flow:to_server,established; classtype:policy-violation; sid:1000002; rev:1;)
+
+# --- 3. Escritas (comando de processo) --------------------------------------
+# Escrita em coil unico (func 5) - ex.: ligar/desligar bomba.
+alert modbus !$HMI any -> $PLC 502 (msg:"OT MODBUS - Escrita NAO autorizada em coil (func 5) - comando de atuador"; flow:to_server,established; modbus:function 5; classtype:attempted-admin; sid:1000003; rev:1;)
+
+# Escrita em registrador unico (func 6) - ex.: alterar setpoint/limite de alarme.
+alert modbus !$HMI any -> $PLC 502 (msg:"OT MODBUS - Escrita NAO autorizada em registrador (func 6) - alteracao de setpoint/intertravamento"; flow:to_server,established; modbus:function 6; classtype:attempted-admin; sid:1000004; rev:1;)
+
+# Escrita em multiplos coils/registradores (func 15 e 16).
+alert modbus !$HMI any -> $PLC 502 (msg:"OT MODBUS - Escrita NAO autorizada em multiplos coils (func 15)"; flow:to_server,established; modbus:function 15; classtype:attempted-admin; sid:1000005; rev:1;)
+alert modbus !$HMI any -> $PLC 502 (msg:"OT MODBUS - Escrita NAO autorizada em multiplos registradores (func 16)"; flow:to_server,established; modbus:function 16; classtype:attempted-admin; sid:1000006; rev:1;)
+
+# --- 4. Observacao de qualquer escrita (visibilidade) -----------------------
+# Mesmo vinda da IHM, toda escrita e' registrada em nivel informativo para
+# trilha de auditoria (evidencia - requisito do SGI / ISO 27001).
+alert modbus $HMI any -> $PLC 502 (msg:"OT MODBUS - Escrita a partir da IHM autorizada (auditoria)"; flow:to_server,established; modbus:function 6; classtype:not-suspicious; sid:1000007; rev:1;)

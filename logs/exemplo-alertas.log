@@ -1,0 +1,6 @@
+11/26/2026-10:56:08.976567  [**] [1:9001:1] OT MODBUS - Reconhecimento (func 43) [**] [Classification: (null)] [Priority: 3] {TCP} 127.0.0.1:33190 -> 127.0.0.1:5020
+11/26/2026-10:56:10.478049  [**] [1:9004:1] OT MODBUS - Leitura do mapa (func 3) [**] [Classification: (null)] [Priority: 3] {TCP} 127.0.0.1:33190 -> 127.0.0.1:5020
+11/26/2026-10:56:11.979609  [**] [1:9002:1] OT MODBUS - Escrita NAO autorizada em registrador (func 6) [**] [Classification: (null)] [Priority: 3] {TCP} 127.0.0.1:33190 -> 127.0.0.1:5020
+11/26/2026-10:56:12.020441  [**] [1:9002:1] OT MODBUS - Escrita NAO autorizada em registrador (func 6) [**] [Classification: (null)] [Priority: 3] {TCP} 127.0.0.1:33190 -> 127.0.0.1:5020
+11/26/2026-10:56:13.480857  [**] [1:9003:1] OT MODBUS - Escrita NAO autorizada em coil (func 5) [**] [Classification: (null)] [Priority: 3] {TCP} 127.0.0.1:33190 -> 127.0.0.1:5020
+11/26/2026-10:56:13.524551  [**] [1:9003:1] OT MODBUS - Escrita NAO autorizada em coil (func 5) [**] [Classification: (null)] [Priority: 3] {TCP} 127.0.0.1:33190 -> 127.0.0.1:5020

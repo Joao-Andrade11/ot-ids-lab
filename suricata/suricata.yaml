@@ -1,0 +1,55 @@
+%YAML 1.1
+---
+# Configuracao minima do Suricata para o laboratorio de OT.
+# Monitora a rede de controle e aplica as regras Modbus.
+
+vars:
+  address-groups:
+    PLC: "172.28.0.20"
+    HMI: "172.28.0.30"
+    HOME_NET: "[172.28.0.0/24]"
+    EXTERNAL_NET: "any"
+  port-groups:
+    MODBUS_PORT: "502"
+
+default-log-dir: /var/log/suricata/
+
+# Captura na interface da rede de controle (definida no docker-compose).
+af-packet:
+  - interface: eth0
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+
+# Habilita o parser de aplicacao Modbus.
+app-layer:
+  protocols:
+    modbus:
+      enabled: yes
+      detection-ports:
+        dp: 502
+
+outputs:
+  # fast.log: uma linha por alerta, facil de ler e de citar no relatorio.
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+  # eve.json: saida estruturada (para SIEM / analise posterior).
+  - eve-log:
+      enabled: yes
+      filename: eve.json
+      types:
+        - alert
+        - anomaly
+        - modbus
+
+default-rule-path: /etc/suricata/rules
+rule-files:
+  - modbus.rules
+
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes

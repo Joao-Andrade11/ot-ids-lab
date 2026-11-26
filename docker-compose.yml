@@ -1,0 +1,74 @@
+# =============================================================================
+# Laboratorio de seguranca OT - Modbus/TCP + IDS
+#
+# Topologia (zona de controle isolada - IEC 62443):
+#   plc      172.28.0.20  CLP simulado (estacao de bombeamento)
+#   hmi      172.28.0.30  IHM/SCADA autorizada (trafego legitimo)
+#   attacker 172.28.0.66  maquina nao autorizada na mesma rede
+#   ids      172.28.0.10  Suricata monitorando a rede de controle
+#
+# Uso:
+#   docker compose up -d --build        sobe o laboratorio
+#   docker compose logs -f plc          acompanha o processo no CLP
+#   docker compose run --rm attacker    executa o ataque
+#   cat logs/fast.log                   ve os alertas do IDS
+# =============================================================================
+
+services:
+  plc:
+    build: ./plc
+    container_name: ot-plc
+    networks:
+      control_net:
+        ipv4_address: 172.28.0.20
+    restart: unless-stopped
+
+  hmi:
+    build: ./hmi
+    container_name: ot-hmi
+    environment:
+      PLC_HOST: "172.28.0.20"
+    networks:
+      control_net:
+        ipv4_address: 172.28.0.30
+    depends_on:
+      - plc
+    restart: unless-stopped
+
+  attacker:
+    build: ./attacker
+    container_name: ot-attacker
+    environment:
+      PLC_HOST: "172.28.0.20"
+    networks:
+      control_net:
+        ipv4_address: 172.28.0.66
+    depends_on:
+      - plc
+    # nao sobe sozinho; rode sob demanda com `docker compose run --rm attacker`
+    profiles: ["manual"]
+
+  ids:
+    image: jasonish/suricata:7.0
+    container_name: ot-ids
+    # modo promiscuo na rede de controle para ver todo o trafego Modbus
+    network_mode: "service:plc"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE
+    volumes:
+      - ./suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
+      - ./suricata/modbus.rules:/etc/suricata/rules/modbus.rules:ro
+      - ./logs:/var/log/suricata
+    command: ["-c", "/etc/suricata/suricata.yaml", "-i", "eth0"]
+    depends_on:
+      - plc
+    restart: unless-stopped
+
+networks:
+  control_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

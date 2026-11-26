@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# logs gerados em runtime; mantém apenas o exemplo de evidência
+logs/*.log
+logs/eve.json
+!logs/exemplo-alertas.log

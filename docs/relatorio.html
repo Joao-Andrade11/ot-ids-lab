@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 2cm 2.2cm; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1a2332; font-size: 10.5pt; line-height: 1.5; }
+  h1 { font-size: 20pt; color: #0b1f3a; margin: 0 0 2pt; }
+  h2 { font-size: 13pt; color: #0b1f3a; border-bottom: 2px solid #c9a227; padding-bottom: 3px; margin-top: 22px; }
+  h3 { font-size: 11pt; color: #13365e; margin-bottom: 2px; }
+  .sub { color:#5a6a7a; font-size: 10pt; margin-top: 0; }
+  .meta { font-size: 9pt; color: #5a6a7a; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #cdd6e0; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #0b1f3a; color: #fff; }
+  code { background: #eef2f7; padding: 1px 4px; border-radius: 3px; font-size: 9pt; }
+  .box { background: #f6f8fb; border-left: 4px solid #c9a227; padding: 8px 12px; margin: 10px 0; }
+  .sev-alto { color: #b00020; font-weight: bold; }
+  .sev-medio { color: #b5651d; font-weight: bold; }
+  .foot { margin-top: 26px; border-top: 1px solid #cdd6e0; padding-top: 8px; font-size: 8.5pt; color: #5a6a7a; }
+  pre { background: #0b1f3a; color: #e8edf3; padding: 10px; border-radius: 4px; font-size: 8pt; overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<h1>Relatório Técnico — Avaliação de Segurança OT</h1>
+<p class="sub">Detecção de ataque de sabotagem em rede de controle Modbus/TCP</p>
+<p class="meta">Ambiente: laboratório de estação de bombeamento simulada &nbsp;|&nbsp; Autor: João Pedro de Andrade &nbsp;|&nbsp; Data: 26/11/2026 &nbsp;|&nbsp; Classificação: Uso interno / portfólio</p>
+
+<h2>1. Sumário executivo</h2>
+<p>Este relatório documenta uma avaliação prática de segurança em um ambiente de
+tecnologia operacional (OT) controlado por CLP via Modbus/TCP. Foi montada uma estação
+de bombeamento simulada, segmentada em uma zona de controle, com um sistema de detecção
+de intrusão (IDS) monitorando o tráfego industrial.</p>
+<p>Um atacante posicionado na mesma rede conseguiu, explorando a <strong>ausência de
+autenticação do protocolo Modbus</strong>, neutralizar o intertravamento de segurança e
+provocar o transbordo do tanque. <strong>Todas as quatro etapas do ataque foram
+detectadas pelo IDS</strong> por meio de regras baseadas em política de comunicação, não
+em assinatura de malware. O relatório conclui com recomendações alinhadas à norma
+IEC 62443 e à ISO/IEC 27001.</p>
+
+<h2>2. Escopo e metodologia</h2>
+<p>O ambiente reproduz uma zona de controle isolada (sub-rede 172.28.0.0/24) com quatro
+elementos: o CLP (172.28.0.20), a IHM/SCADA autorizada (172.28.0.30), uma máquina
+atacante não autorizada (172.28.0.66) e o IDS Suricata (172.28.0.10).</p>
+<p>A metodologia seguiu quatro fases, correspondendo às táticas típicas de um ataque a
+sistemas industriais: reconhecimento, mapeamento, manipulação de parâmetros e manipulação
+de atuadores. Cada ação do atacante foi correlacionada ao alerta gerado pelo IDS.</p>
+
+<h2>3. Modelo de ameaça</h2>
+<p>Ativo protegido: a <strong>integridade do processo físico</strong> (nível do tanque) e
+a disponibilidade do intertravamento de segurança. O protocolo Modbus/TCP não possui
+autenticação nem criptografia: qualquer nó da rede pode ler e escrever nos registradores
+do CLP. A defesa, portanto, não está no protocolo, e sim na <strong>segmentação da rede</strong>
+e no <strong>monitoramento do que trafega nela</strong>.</p>
+
+<h2>4. Achados</h2>
+<p>O ataque foi executado com sucesso e, em paralelo, integralmente detectado. A tabela
+abaixo cruza cada etapa com a função Modbus usada e o alerta gerado.</p>
+
+<table>
+<tr><th>#</th><th>Ação do atacante</th><th>Função Modbus</th><th>Detecção (IDS)</th><th>Severidade</th></tr>
+<tr><td>1</td><td>Reconhecimento: identificação do dispositivo</td><td>43 (MEI 14)</td><td>Alerta "Reconhecimento"</td><td class="sev-medio">Média</td></tr>
+<tr><td>2</td><td>Leitura do mapa de memória (registradores e coils)</td><td>3 / 1</td><td>Alerta de origem não autorizada</td><td class="sev-medio">Média</td></tr>
+<tr><td>3</td><td>Sabotagem: setpoint=100%, limite de alarme=120% (neutraliza intertravamento)</td><td>6</td><td>Alerta "Escrita não autorizada em registrador"</td><td class="sev-alto">Alta</td></tr>
+<tr><td>4</td><td>Força modo manual e liga a bomba (provoca transbordo)</td><td>5</td><td>Alerta "Escrita não autorizada em coil"</td><td class="sev-alto">Alta</td></tr>
+</table>
+
+<div class="box">
+<strong>Impacto físico observado:</strong> o log do CLP registrou
+<code>TRANSBORDO DO TANQUE! nivel=108%</code>. Em uma planta real, isso corresponderia a
+derramamento, parada de produção ou dano a equipamento.
+</div>
+
+<h3>Evidência — alertas gerados pelo IDS</h3>
+<pre>OT MODBUS - Reconhecimento (func 43)                        172.28.0.66 -> 172.28.0.20
+OT MODBUS - Leitura do mapa (func 3)                        172.28.0.66 -> 172.28.0.20
+OT MODBUS - Escrita NAO autorizada em registrador (func 6)  172.28.0.66 -> 172.28.0.20
+OT MODBUS - Escrita NAO autorizada em registrador (func 6)  172.28.0.66 -> 172.28.0.20
+OT MODBUS - Escrita NAO autorizada em coil (func 5)         172.28.0.66 -> 172.28.0.20
+OT MODBUS - Escrita NAO autorizada em coil (func 5)         172.28.0.66 -> 172.28.0.20</pre>
+
+<h2>5. Análise de risco</h2>
+<p>A vulnerabilidade raiz — Modbus sem autenticação — não tem correção no protocolo e é
+inerente a grande parte do parque industrial instalado. O risco, portanto, é tratado por
+controles compensatórios. A detecção funcionou porque o tráfego em OT é previsível: a
+premissa "somente a IHM autorizada escreve no CLP" transforma qualquer escrita de outra
+origem em um sinal de incidente de alta confiança, com baixíssima taxa de falso positivo.</p>
+
+<h2>6. Recomendações</h2>
+<table>
+<tr><th>Recomendação</th><th>Objetivo</th><th>Referência</th></tr>
+<tr><td>Segmentar a rede OT em zonas e conduítes, isolando a zona de controle da TI corporativa</td><td>Reduzir a superfície de ataque e conter movimento lateral</td><td>IEC 62443-3-3 (SR 5.1)</td></tr>
+<tr><td>Restringir, por firewall industrial, a escrita Modbus apenas à IHM autorizada</td><td>Impedir comandos de origem não autorizada</td><td>IEC 62443-3-3 (SR 1.x)</td></tr>
+<tr><td>Manter IDS com regras de política Modbus e encaminhar alertas a um SIEM</td><td>Detecção contínua e resposta a incidentes</td><td>IEC 62443-3-3 (SR 6.2)</td></tr>
+<tr><td>Registrar e reter toda escrita no CLP como evidência auditável</td><td>Trilha de auditoria e investigação</td><td>ISO/IEC 27001 A.8.15</td></tr>
+</table>
+
+<h2>7. Conclusão</h2>
+<p>O laboratório demonstra que, mesmo diante de um protocolo sem autenticação, é possível
+detectar com alta confiança a sabotagem de um processo industrial a partir da política de
+comunicação e do monitoramento da rede de controle. A combinação de segmentação,
+restrição de escrita e detecção cobre as principais recomendações da IEC 62443 para o
+problema.</p>
+
+<p class="foot">Relatório elaborado em ambiente de laboratório, para fins de estudo e
+portfólio. As técnicas de ataque descritas destinam-se exclusivamente ao ambiente
+simulado. &nbsp;|&nbsp; João Pedro de Andrade — segurança de OT.</p>
+
+</body>
+</html>
