@@ -14,6 +14,23 @@ detectar o que foge do normal e documentar em relatório técnico.
 
 ---
 
+## Demonstração
+
+O ataque sabota o processo e provoca o transbordo do tanque; em paralelo, o IDS detecta
+cada passo pela origem e pela função Modbus usada.
+
+**Ataque em quatro etapas** — reconhecimento, mapeamento, sabotagem do intertravamento e
+acionamento forçado da bomba:
+
+![Ataque em quatro etapas](docs/img/02-ataque.png)
+
+**Detecção no IDS** — cada etapa gera um alerta, todos da origem não autorizada
+`172.28.0.66` para o CLP `172.28.0.20`:
+
+![Alertas do IDS](docs/img/04-alertas-ids.png)
+
+---
+
 ## Arquitetura (IEC 62443)
 
 A rede foi desenhada como uma **zona de controle** isolada. Numa planta real, só a IHM
@@ -86,6 +103,11 @@ docker compose logs -f plc
 # nivel=68% setpoint=70% alarme_lim=90% bomba=ON manual=0
 ```
 
+O processo saudável mantém o nível em torno do setpoint de 70%, com a bomba ligando e
+desligando sozinha:
+
+![Processo normal](docs/img/01-processo-normal.png)
+
 ### 2. Ver o tráfego legítimo da IHM
 
 ```bash
@@ -115,6 +137,8 @@ No log do CLP você vê o resultado físico do ataque:
 docker compose logs plc | tail
 # [PLC] TRANSBORDO DO TANQUE! nivel=108% ...
 ```
+
+![Transbordo do tanque](docs/img/03-transbordo.png)
 
 ### 4. Ver os alertas do IDS
 
